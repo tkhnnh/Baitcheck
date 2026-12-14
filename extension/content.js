@@ -1,4 +1,4 @@
-console.log("PhishGuard content script loaded — v2 (url-scoped)");
+console.log("Baitcheck content script loaded — v2 (url-scoped)");
 
 // --- Finding the currently-open email ---------------------------------------
 // Gmail is a single-page app: it keeps old content in the DOM and reuses
@@ -31,6 +31,8 @@ function extractEmail() {
 
   const subject = subjectEl.innerText?.trim() || "";
   const sender = senderEl?.getAttribute("email") || "";
+  // Display name as shown in Gmail ("Jane Smith"); used only on-device.
+  const senderName = senderEl?.getAttribute("name") || senderEl?.innerText?.trim() || "";
   const body_text = bodyEl?.innerText?.trim() || "";
 
   const linkEls = bodyEl ? bodyEl.querySelectorAll("a[href]") : [];
@@ -38,7 +40,7 @@ function extractEmail() {
     .map((a) => a.href)
     .filter((href) => href.startsWith("http"));
 
-  return { sender, subject, body_text, urls };
+  return { sender, senderName, subject, body_text, urls };
 }
 
 // --- Reacting to navigation --------------------------------------------------
@@ -81,15 +83,38 @@ function analyzeEmail(email) {
   // email's verdict never lingers on the new email while analysis is in flight.
   showPending();
 
+  // Judge the sender against this device's private history first. Only the
+  // signal codes/weights go to the backend: the detailed messages (which name
+  // contacts) stay here and are swapped back in when the banner is drawn.
+  BaitcheckSenders.loadHistory()
+    .then((history) =>
+      BaitcheckSenders.evaluateSender(history, { address: email.sender, name: email.senderName })
+    )
+    .catch(() => []) // context invalidated / storage error: analyze without them
+    .then((localSignals) => sendForAnalysis(email, localSignals));
+}
+
+// Detailed on-device messages for the email currently being shown, by code.
+let localSignalDetails = {};
+
+function sendForAnalysis(email, localSignals) {
+  if (!chrome.runtime?.id) return;
+  localSignalDetails = Object.fromEntries(localSignals.map((s) => [s.code, s.message]));
+  const { senderName, ...payload } = email; // never send the display name
+  payload.client_signals = localSignals.map(({ code, weight, severity }) => ({
+    code, weight, severity, message: "",
+  }));
+
   try {
     chrome.runtime.sendMessage(
-      { type: "ANALYZE_EMAIL", email: email },
+      { type: "ANALYZE_EMAIL", email: payload },
       (response) => {
         if (chrome.runtime.lastError) return; // stale channel; ignore
-        console.log("[PhishGuard] Verdict:", response);
+        console.log("[Baitcheck] Verdict:", response);
         if (response && !response.error) {
           showBanner(response);
           recordResult(email, response);
+          learnSender(email, response);
         }
       }
     );
@@ -100,7 +125,7 @@ function analyzeEmail(email) {
 
 // --- Banner ------------------------------------------------------------------
 function removeBanner() {
-  const existing = document.getElementById("phishguard-banner");
+  const existing = document.getElementById("baitcheck-banner");
   if (existing) existing.remove();
 }
 
@@ -113,9 +138,9 @@ function showPending() {
 
   removeBanner();
   const banner = document.createElement("div");
-  banner.id = "phishguard-banner";
-  banner.className = "phishguard-banner phishguard-pending";
-  banner.textContent = "PhishGuard: analyzing this email…";
+  banner.id = "baitcheck-banner";
+  banner.className = "baitcheck-banner baitcheck-pending";
+  banner.textContent = "Baitcheck: analyzing this email…";
   bodyEl.parentElement.insertBefore(banner, bodyEl);
 }
 
@@ -127,10 +152,20 @@ function showBanner(result) {
   removeBanner(); // never stack two banners
 
   const level = (result.verdict || "").toLowerCase();
-  const score = result.score ?? 0;
+  const score = Math.max(0, Math.min(100, Number(result.score) || 0));
 
   // Rank signals worst-first so the most important reason is on top.
+  // "What this email asks" is shown in its own section, apart from risk reasons.
+  // Restore the on-device detail for signals computed locally.
+  result = {
+    ...result,
+    signals: (result.signals || []).map((s) =>
+      localSignalDetails[s.code] ? { ...s, message: localSignalDetails[s.code] } : s
+    ),
+  };
+  const asks = (result.signals || []).filter((s) => (s.code || "").startsWith("ask_"));
   const signals = (result.signals || [])
+    .filter((s) => !(s.code || "").startsWith("ask_"))
     .slice()
     .sort((a, b) => (b.weight || 0) - (a.weight || 0));
 
@@ -140,24 +175,31 @@ function showBanner(result) {
   const extra = signals.length - shown.length;
 
   const reasons = shown
-    .map((s) => `<li class="phishguard-reason-${escapeHtml(s.severity || "info")}">${escapeHtml(s.message)}</li>`)
+    .map((s) => `<li class="baitcheck-reason-${escapeHtml(s.severity || "info")}">${escapeHtml(s.message)}</li>`)
     .join("");
   const moreLine = extra > 0
-    ? `<li class="phishguard-more">…and ${extra} more signal${extra === 1 ? "" : "s"}</li>`
+    ? `<li class="baitcheck-more">…and ${extra} more signal${extra === 1 ? "" : "s"}</li>`
     : "";
 
   const banner = document.createElement("div");
-  banner.id = "phishguard-banner";
-  banner.className = `phishguard-banner phishguard-${level}`;
+  banner.id = "baitcheck-banner";
+  banner.className = `baitcheck-banner baitcheck-${level}`;
+
+  const asksBlock = asks.length
+    ? `<div class="baitcheck-asks"><div class="baitcheck-asks-title">What this email asks you to do</div><ul>${asks
+        .map((a) => `<li>${escapeHtml(a.message)}</li>`)
+        .join("")}</ul></div>`
+    : "";
 
   banner.innerHTML = `
-    <div class="phishguard-headline">
-      <span class="phishguard-badge">${escapeHtml(result.verdict || "Unknown")}</span>
-      <span class="phishguard-confidence">${confidenceLabel(score)}</span>
-      <span class="phishguard-score">${score}/100</span>
+    <div class="baitcheck-headline">
+      <span class="baitcheck-badge">${escapeHtml(result.verdict || "Unknown")}</span>
+      <span class="baitcheck-confidence">${confidenceLabel(score)}</span>
+      <span class="baitcheck-score">${score}/100</span>
     </div>
-    <div class="phishguard-meter"><div class="phishguard-meter-fill" style="width:${score}%"></div></div>
-    ${reasons || moreLine ? `<ul class="phishguard-reasons">${reasons}${moreLine}</ul>` : `<div class="phishguard-none">No risk signals found.</div>`}
+    <div class="baitcheck-meter"><div class="baitcheck-meter-fill" style="width:${score}%"></div></div>
+    ${asksBlock}
+    ${reasons || moreLine ? `<ul class="baitcheck-reasons">${reasons}${moreLine}</ul>` : asks.length ? "" : `<div class="baitcheck-none">No risk signals found.</div>`}
   `;
 
   bodyEl.parentElement.insertBefore(banner, bodyEl);
@@ -204,6 +246,27 @@ function recordResult(email, result) {
       }
     }
   );
+}
+
+// Add the sender to the on-device history, so future mail from a lookalike
+// can be compared against it. Never learn from mail judged Dangerous: we must
+// not teach the history that an attacker's address is "normal".
+// Saves are serialized through one promise chain: two emails opened quickly
+// must not both read the same old history and overwrite each other's update.
+let historyWrites = Promise.resolve();
+
+function learnSender(email, result) {
+  if ((result.verdict || "").toLowerCase() === "dangerous" || !email.sender) return;
+  historyWrites = historyWrites
+    .then(() => {
+      if (!chrome.runtime?.id) return;
+      return BaitcheckSenders.loadHistory().then((history) =>
+        BaitcheckSenders.saveHistory(
+          BaitcheckSenders.recordSender(history, { address: email.sender, name: email.senderName })
+        )
+      );
+    })
+    .catch(() => {}); // stale context or storage error: skip this update
 }
 
 function escapeHtml(str) {

@@ -96,3 +96,21 @@ body {
 
 /* Disabled state */
 body.pg-off .pg-status-text#pg-status-text { color: var(--muted); }
+
+/* Sender history */
+.pg-btn {
+  font: inherit; font-size: 12px; font-weight: 600;
+  color: var(--ink); background: #fff;
+  border: 1px solid #c4ccd6; border-radius: 8px;
+  padding: 6px 10px; cursor: pointer; max-width: 140px;
+}
+.pg-btn:hover:not(:disabled) { background: #f1f4f7; }
+.pg-btn:focus-visible { outline: 2px solid var(--navy2); outline-offset: 2px; }
+.pg-btn:disabled { color: var(--muted); cursor: default; }
+.pg-btn.pg-btn-confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+.pg-learning { margin-top: 8px; }
+.pg-learning-text { font-size: 12px; font-weight: 600; }
+.pg-progress { height: 6px; background: var(--line); border-radius: 6px; margin: 6px 0; overflow: hidden; }
+.pg-progress-fill { height: 100%; width: 0; background: #0f8a7c; transition: width 0.2s; }
+.pg-hint { font-size: 11px; color: #5a6573; line-height: 1.4; }
+.pg-privacy { margin-top: 8px; }

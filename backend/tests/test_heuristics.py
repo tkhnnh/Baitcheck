@@ -90,3 +90,15 @@ def test_url_entropy_fires_on_improper_domain():
 def test_url_entropy_on_proper_domain():
     email = make_email(urls = ["paypal.com"])
     assert check_url_entropy(email) == []
+
+from app.heuristics import check_brand_impersonation
+
+
+def test_brand_embedded_in_sender_domain():
+    sigs = check_brand_impersonation(make_email(sender="alerts@chase-secure-alerts.net"))
+    assert [s.code for s in sigs] == ["brand_in_domain"]
+
+
+def test_brand_own_domain_and_unrelated_words_not_flagged():
+    assert check_brand_impersonation(make_email(sender="no-reply@chase.com",
+                                                urls=["https://zoomcar.com/x", "https://my-shop.com"])) == []

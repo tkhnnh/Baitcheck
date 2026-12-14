@@ -17,7 +17,7 @@ async def check_safe_browsing(email: EmailIn) -> list[Signal]:
     
     
     body = {
-        "client": {"clientId": "phishguard", "clientVersion": "1.0.0"},
+        "client": {"clientId": "baitcheck", "clientVersion": "1.0.0"},
         "threatInfo": {
             "threatTypes": ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE"],
             "platformTypes": ["ANY_PLATFORM"],

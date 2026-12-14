@@ -8,7 +8,7 @@
   <header class="pg-header">
     <img src="icons/icon48.png" alt="" class="pg-logo" />
     <div>
-      <div class="pg-title">PhishGuard</div>
+      <div class="pg-title">Baitcheck</div>
       <div class="pg-subtitle">Phishing protection for Gmail</div>
     </div>
   </header>
@@ -52,6 +52,26 @@
     <span id="pg-backend-dot" class="pg-dot pg-dot-unknown"></span>
   </section>
 
+  <!-- On-device sender history -->
+  <section class="pg-card" aria-labelledby="pg-senders-label">
+    <div class="pg-toggle-row">
+      <div>
+        <div id="pg-senders-label" class="pg-card-label">Known senders</div>
+        <div id="pg-senders-count" class="pg-status-text" aria-live="polite">0</div>
+      </div>
+      <button type="button" id="pg-senders-clear" class="pg-btn">Clear sender history</button>
+    </div>
+    <div id="pg-senders-learning" class="pg-learning" hidden>
+      <div class="pg-learning-text">Learning who emails you (<span id="pg-senders-progress">0/25</span>)</div>
+      <div class="pg-progress" role="progressbar" aria-label="Sender history progress"
+           id="pg-senders-bar" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0">
+        <div id="pg-senders-fill" class="pg-progress-fill"></div>
+      </div>
+      <div class="pg-hint">First-contact warnings start once enough senders are learned.</div>
+    </div>
+    <div class="pg-hint pg-privacy">Sender history stays on this device.</div>
+  </section>
+
   <footer class="pg-footer">
     <span>v0.1.0</span>
     <label class="pg-notify">
@@ -60,6 +80,7 @@
     </label>
   </footer>
 
+  <script src="sender_history.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

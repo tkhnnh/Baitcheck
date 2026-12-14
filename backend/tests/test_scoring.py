@@ -31,7 +31,8 @@ def test_boundary_at_70():
     assert result.verdict == "Dangerous"
     
 def test_cap_at_100():
-    result = score_signal([sig(50),sig(50),sig(50)])
+    # Distinct codes from independent groups (same-code repeats count once).
+    result = score_signal([_sig("safe_browsing", 50), _sig("lookalike", 50), _sig("ip_url", 50)])
     assert result.score == 100
     assert result.verdict == "Dangerous"
     
@@ -54,3 +55,18 @@ def test_independent_groups_sum():
     # Different evidence types reinforce: reputation 50 + content 20 = 70.
     result = score_signal([_sig("safe_browsing", 50), _sig("urgency", 20)])
     assert result.score == 70
+
+
+def test_same_code_counts_once():
+    # One rule firing on five links of an email is one piece of evidence.
+    assert score_signal([_sig("domain_mismatch", 35)] * 5).score == 35
+
+
+def test_uncorroborated_ml_cannot_flag_alone():
+    result = score_signal([_sig("ml_url", 45), _sig("ml_email", 40)])
+    assert result.verdict == "Safe"
+
+
+def test_ml_counts_fully_when_corroborated():
+    result = score_signal([_sig("ml_url", 45), _sig("lookalike", 40)])
+    assert result.score == 85

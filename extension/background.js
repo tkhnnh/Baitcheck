@@ -1,4 +1,4 @@
-console.log("PhishGuard background loaded");
+console.log("Baitcheck background loaded");
 
 // Live backend (Render). For local development, swap to "http://localhost:8000/analyze".
 const BACKEND_URL = "https://phishguard-klvp.onrender.com/analyze";
@@ -18,7 +18,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .then((res) => res.json()) // parse the JSON response into an object
       .then((result) => sendResponse(result)) // send it back to content.js
       .catch((err) => {
-        console.error("[PhishGuard] Backend call failed:", err);
+        console.error("[Baitcheck] Backend call failed:", err);
         sendResponse({ error: true });
       });
 

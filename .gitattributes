@@ -1,0 +1,3 @@
+# Keep model files byte-exact; LightGBM cannot parse CRLF line endings.
+backend/app/ml_model.txt -text
+*.joblib binary

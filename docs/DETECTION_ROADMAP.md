@@ -1,6 +1,6 @@
-# PhishGuard — Detection Upgrade Roadmap
+# Baitcheck — Detection Upgrade Roadmap
 
-Goal: make PhishGuard **better than existing tools** by combining the four edges you chose —
+Goal: make Baitcheck **better than existing tools** by combining the four edges you chose —
 **explainability, privacy-first, AI/LLM-powered, and best raw accuracy** — delivered
 **incrementally, highest-impact first**.
 
@@ -16,7 +16,7 @@ architecture and tags **impact / effort / cost**.
 - **Extension:** live Gmail scanning + explainable colored banner with reasons.
 - This already beats most **consumer** tools on one axis: **inline, explained, email-body analysis.**
 
-## 2. The strategic gap (why PhishGuard can win)
+## 2. The strategic gap (why Baitcheck can win)
 
 The research showed a clean split:
 
@@ -123,7 +123,7 @@ Your `scoring.py` today is a **hand-weighted sum**: transparent, but the weights
 
 ## 5. What makes it beat the competition (scorecard)
 
-| Capability | Enterprise tools | Consumer tools | **PhishGuard target** |
+| Capability | Enterprise tools | Consumer tools | **Baitcheck target** |
 |---|:---:|:---:|:---:|
 | Inline Gmail email-body analysis | ✔ (org) | ✖ mostly | ✔ (consumer) |
 | Explains *why* (ranked signals) | ✖ opaque | ✖ flag-only | ✔✔ |

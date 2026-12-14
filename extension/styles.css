@@ -1,5 +1,5 @@
-/* PhishGuard risk banner injected at the top of an open email. */
-.phishguard-banner {
+/* Baitcheck risk banner injected at the top of an open email. */
+.baitcheck-banner {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 14px;
   line-height: 1.4;
@@ -9,77 +9,77 @@
   border-left: 6px solid transparent;
 }
 
-.phishguard-headline {
+.baitcheck-headline {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.phishguard-badge {
+.baitcheck-badge {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
-.phishguard-score {
+.baitcheck-score {
   opacity: 0.8;
 }
 
-.phishguard-confidence {
+.baitcheck-confidence {
   font-size: 12px;
   opacity: 0.75;
 }
 
-.phishguard-score {
+.baitcheck-score {
   margin-left: auto;
   font-weight: 700;
   opacity: 0.85;
 }
 
 /* Risk meter */
-.phishguard-meter {
+.baitcheck-meter {
   height: 6px;
   border-radius: 3px;
   background: rgba(0, 0, 0, 0.12);
   margin: 8px 0 4px 0;
   overflow: hidden;
 }
-.phishguard-meter-fill {
+.baitcheck-meter-fill {
   height: 100%;
   background: currentColor;
   opacity: 0.55;
   transition: width 0.3s ease;
 }
 
-.phishguard-reasons {
+.baitcheck-reasons {
   margin: 8px 0 0 0;
   padding-left: 20px;
 }
 
-.phishguard-reasons li {
+.baitcheck-reasons li {
   margin: 2px 0;
 }
 
 /* Emphasise the most serious reasons */
-.phishguard-reason-high {
+.baitcheck-reason-high {
   font-weight: 600;
 }
-.phishguard-reason-medium {
+.baitcheck-reason-medium {
   font-weight: 500;
 }
-.phishguard-more {
+.baitcheck-more {
   list-style: none;
   margin-left: -20px;
   opacity: 0.7;
   font-style: italic;
 }
-.phishguard-none {
+.baitcheck-none {
   margin-top: 6px;
   opacity: 0.8;
 }
 
 /* Pending / analyzing state */
-.phishguard-pending {
+.baitcheck-pending {
   background: #eef1f5;
   border-left-color: #9aa5b1;
   color: #55606e;
@@ -87,20 +87,37 @@
 }
 
 /* Verdict colors */
-.phishguard-safe {
+.baitcheck-safe {
   background: #e6f4ea;
   border-left-color: #1e8e3e;
   color: #12592a;
 }
 
-.phishguard-suspicious {
+.baitcheck-suspicious {
   background: #fef7e0;
   border-left-color: #f9ab00;
   color: #7a5900;
 }
 
-.phishguard-dangerous {
+.baitcheck-dangerous {
   background: #fce8e6;
   border-left-color: #d93025;
   color: #8c1d16;
+}
+
+/* "What this email asks you to do" section */
+.baitcheck-asks {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-left: 3px solid currentColor;
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 4px;
+}
+.baitcheck-asks-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.baitcheck-asks ul {
+  margin: 0;
+  padding-left: 18px;
 }

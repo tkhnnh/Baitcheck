@@ -11,6 +11,12 @@ URGENCY_PHRASES = [
     "within 24 hours",
     "act now",
     "confirm your password",
+    "will be disabled",
+    "will be suspended",
+    "will be closed",
+    "has been suspended",
+    "by end of day",
+    "final notice",
 ]
 
 PROTECTED_BRANDS = [
@@ -48,7 +54,25 @@ KNOWN_ESP_DOMAINS = {
     "customeriomail.com",
     "brevo.com",           # (Sendinblue)
     "sendinblue.com",
+    "hubspotemail.net",
+    "shopifyemail.com",
+    "mktomail.com",        # Marketo
+    "intercom-mail.com",
+    "postmarkapp.com",
 }
+
+# Domains one organization legitimately uses interchangeably.
+BRAND_FAMILIES = [
+    {"microsoft.com", "live.com", "microsoftonline.com", "office.com", "outlook.com", "azure.com"},
+    {"google.com", "googleusercontent.com", "gmail.com", "youtube.com"},
+    {"amazon.com", "amazonaws.com", "aws.amazon.com", "a2z.com"},
+    {"apple.com", "icloud.com"},
+    {"meta.com", "facebook.com", "facebookmail.com", "instagram.com"},
+]
+
+
+def same_organization(a: str, b: str) -> bool:
+    return a == b or any(a in fam and b in fam for fam in BRAND_FAMILIES)
 
 # Major legitimate destinations newsletters routinely link to. A mismatch
 # against these is not evidence of phishing on its own.
@@ -64,6 +88,19 @@ TRUSTED_LINK_DOMAINS = {
     "linkedin.com",
     "apps.apple.com",
     "play.google.com",
+    # Meeting / scheduling links that ordinary invites point to.
+    "zoom.us",
+    "calendly.com",
+    "webex.com",
+}
+
+# Brand names attackers embed in look-official domains
+# ("chase-secure-alerts.net", "zoom-us-invite.com"). Distinct from typosquats.
+BRAND_TOKENS = {
+    "paypal", "microsoft", "office365", "outlook", "google", "apple", "icloud",
+    "amazon", "netflix", "facebook", "instagram", "chase", "wellsfargo",
+    "bankofamerica", "zoom", "docusign", "dropbox", "linkedin", "fedex", "dhl",
+    "usps", "coinbase", "binance",
 }
 
 # Domains check_domain_mismatch should never flag as a mismatch.
@@ -102,13 +139,17 @@ def check_domain_mismatch(email: EmailIn) -> list[Signal]:
     
     if not sender_domain or "." not in sender_domain:
         return []
-    
+    # Sent through an email platform on a merchant's behalf (e.g. Shopify,
+    # HubSpot): links to the merchant's own site are expected.
+    if sender_domain in KNOWN_ESP_DOMAINS:
+        return []
+
     flagged = set() 
     for url in email.urls:
         link_domain = registered_domain(url)
         if link_domain in MISMATCH_ALLOWLIST:
             continue
-        if link_domain != sender_domain and link_domain not in flagged:
+        if not same_organization(link_domain, sender_domain) and link_domain not in flagged:
             flagged.add(link_domain)
             signals.append(Signal(
                     code="domain_mismatch",
@@ -117,6 +158,37 @@ def check_domain_mismatch(email: EmailIn) -> list[Signal]:
                     severity="high",))
     
     return signals
+
+def _brand_in_domain(domain: str) -> str | None:
+    """Brand token embedded in a hyphenated label that isn't the brand's own,
+    e.g. 'chase-secure-alerts.net' -> 'chase'. Returns the brand or None."""
+    label = domain.split(".")[0]
+    tokens = label.split("-")
+    if len(tokens) < 2:
+        return None
+    return next((t for t in tokens if t in BRAND_TOKENS), None)
+
+
+def check_brand_impersonation(email: EmailIn) -> list[Signal]:
+    signals = []
+    candidates = []
+    sender_domain = sender_domain_of(email.sender) if "@" in email.sender else None
+    if sender_domain:
+        candidates.append(("Sender", sender_domain))
+    candidates += [("Link", registered_domain(u)) for u in email.urls]
+    seen = set()
+    for where, domain in candidates:
+        brand = _brand_in_domain(domain)
+        if brand and domain not in seen:
+            seen.add(domain)
+            signals.append(Signal(
+                code="brand_in_domain",
+                message=f"{where} domain '{domain}' uses the name '{brand}' but isn't {brand}'s own domain",
+                weight=35,
+                severity="high",
+            ))
+    return signals
+
 
 def check_lookalike(email: EmailIn) -> list[Signal]:
     signals = []

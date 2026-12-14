@@ -1,7 +1,7 @@
 // Popup dashboard logic. Reads/writes settings + stats in chrome.storage.local,
 // which the content script also uses, so the two stay in sync.
 
-const BACKEND_HEALTH_URL = "https://phishguard-klvp.onrender.com/docs";
+const BACKEND_HEALTH_URL = "https://phishguard-klvp.onrender.com/health";
 
 const els = {
   toggle: document.getElementById("pg-toggle"),
@@ -69,9 +69,9 @@ chrome.storage.onChanged.addListener((changes) => {
 });
 
 // Backend health check
-fetch(BACKEND_HEALTH_URL, { method: "HEAD" })
+fetch(BACKEND_HEALTH_URL, { method: "GET", cache: "no-store" })
   .then((r) => {
-    const ok = r.ok || r.status === 405; // HEAD may be 405 but server is up
+    const ok = r.ok;
     els.backend.textContent = ok ? "Connected" : "Unreachable";
     els.backendDot.className = "pg-dot " + (ok ? "pg-dot-ok" : "pg-dot-down");
   })
@@ -79,3 +79,65 @@ fetch(BACKEND_HEALTH_URL, { method: "HEAD" })
     els.backend.textContent = "Unreachable";
     els.backendDot.className = "pg-dot pg-dot-down";
   });
+
+// ---- On-device sender history ----
+const Senders = window.BaitcheckSenders;
+const senderEls = {
+  count: document.getElementById("pg-senders-count"),
+  learning: document.getElementById("pg-senders-learning"),
+  progress: document.getElementById("pg-senders-progress"),
+  bar: document.getElementById("pg-senders-bar"),
+  fill: document.getElementById("pg-senders-fill"),
+  clear: document.getElementById("pg-senders-clear"),
+};
+const CLEAR_LABEL = "Clear sender history";
+let clearArmed = false;
+let clearTimer = null;
+
+function renderSenders(history) {
+  const n = Object.keys((history && history.senders) || {}).length;
+  const min = Senders.MIN_HISTORY;
+  senderEls.count.textContent = `${n} learned`;
+  const learning = n < min;
+  senderEls.learning.hidden = !learning;
+  if (learning) {
+    senderEls.progress.textContent = `${n}/${min}`;
+    senderEls.bar.setAttribute("aria-valuemax", String(min));
+    senderEls.bar.setAttribute("aria-valuenow", String(n));
+    senderEls.fill.style.width = `${Math.round((n / min) * 100)}%`;
+  }
+  senderEls.clear.disabled = n === 0 && !clearArmed;
+}
+
+function refreshSenders() {
+  Senders.loadHistory().then(renderSenders);
+}
+
+function disarmClear() {
+  clearArmed = false;
+  clearTimeout(clearTimer);
+  senderEls.clear.textContent = CLEAR_LABEL;
+  senderEls.clear.classList.remove("pg-btn-confirm");
+}
+
+if (Senders) {
+  refreshSenders();
+
+  senderEls.clear.addEventListener("click", () => {
+    if (!clearArmed) {
+      // First click arms; second click within 4s actually clears.
+      clearArmed = true;
+      senderEls.clear.textContent = "Click again to confirm";
+      senderEls.clear.classList.add("pg-btn-confirm");
+      clearTimer = setTimeout(disarmClear, 4000);
+      return;
+    }
+    disarmClear();
+    Senders.clearHistory().then(refreshSenders);
+  });
+  senderEls.clear.addEventListener("blur", () => { if (clearArmed) disarmClear(); });
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[Senders.STORAGE_KEY]) refreshSenders();
+  });
+}

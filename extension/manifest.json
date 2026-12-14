@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "PhishGuard",
+  "name": "Baitcheck",
   "version": "0.1.0",
   "description": "Flags phishing emails in Gmail.",
   "icons": {
@@ -16,7 +16,7 @@
   "content_scripts": [
     {
       "matches": ["https://mail.google.com/*"],
-      "js": ["content.js"],
+      "js": ["sender_history.js", "content.js"],
       "css": ["styles.css"]
     }
   ],
@@ -24,7 +24,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "PhishGuard",
+    "default_title": "Baitcheck",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
