@@ -1,7 +1,7 @@
 console.log("Baitcheck background loaded");
 
 // Live backend (Render). For local development, swap to "http://localhost:8000/analyze".
-const BACKEND_URL = "https://phishguard-klvp.onrender.com/analyze";
+const BACKEND_URL = "https://baitcheck-yg5s.onrender.com/analyze";
 // const BACKEND_URL = "http://localhost:8000/analyze"
 
 // The background service worker is the extension's privileged "hub". Content

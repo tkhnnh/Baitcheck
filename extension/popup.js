@@ -1,7 +1,7 @@
 // Popup dashboard logic. Reads/writes settings + stats in chrome.storage.local,
 // which the content script also uses, so the two stay in sync.
 
-const BACKEND_HEALTH_URL = "https://phishguard-klvp.onrender.com/health";
+const BACKEND_HEALTH_URL = "https://baitcheck-yg5s.onrender.com/health";
 
 const els = {
   toggle: document.getElementById("pg-toggle"),

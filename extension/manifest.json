@@ -10,7 +10,7 @@
   },
   "permissions": ["activeTab", "storage", "notifications"],
   "host_permissions": [
-    "https://phishguard-klvp.onrender.com/*",
+    "https://baitcheck-yg5s.onrender.com/*",
     "http://localhost:8000/*"
   ],
   "content_scripts": [
